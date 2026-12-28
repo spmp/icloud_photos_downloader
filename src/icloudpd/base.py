@@ -46,7 +46,11 @@ from tqdm.contrib.logging import logging_redirect_tqdm
 from tzlocal import get_localzone
 
 from foundation.core import identity, map_, partial_1_1
-from icloudpd import download, exif_datetime
+from icloudpd import (
+    download,
+    exif_datetime,
+    favorite_rating,  # spmp fork
+)
 from icloudpd.activity import activity_log
 from icloudpd.authentication import authenticator
 from icloudpd.autodelete import autodelete_photos
@@ -592,6 +596,9 @@ def _process_all_users_once(
                     video_directory=user_config.video_directory,
                     auto_delete_requested=user_config.auto_delete,
                     video_sizes=user_config.video_sizes,  # spmp fork
+                    favorite_to_rating=user_config.favorite_to_rating,  # spmp fork
+                    process_existing_favorites=user_config.process_existing_favorites,
+                    metadata_overwrite=user_config.metadata_overwrite,
                 )
                 if user_config.directory is not None
                 else (lambda _s, _c, _p, **_options: NOT_DOWNLOADED)
@@ -960,10 +967,19 @@ def download_builder(
     sidecars: SidecarTracker | None = None,
     planned_download_sizes: dict[str, int] | None = None,
     video_sizes: Sequence[AssetVersionSize] | None = None,
+    favorite_to_rating: int | None = None,
+    process_existing_favorites: bool = False,
+    metadata_overwrite: bool = False,
 ) -> DownloadResult:
     """Download files, or inspect their selected paths without writing or fetching media."""
     if video_sizes is not None and photo.item_type == AssetItemType.MOVIE:
         primary_sizes = video_sizes  # spmp fork: --size-video
+    # spmp fork: --favorite-to-rating; None when this asset gets no rating
+    rating = (
+        favorite_rating.rating_for(photo._asset_record, favorite_to_rating)
+        if favorite_to_rating
+        else None
+    )
 
     def exists_in_run(path: str) -> bool:
         return os.path.isfile(path) or (
@@ -1132,16 +1148,28 @@ def download_builder(
                 # for later: this crashes if download-size medium is specified
                 file_size = size_in_run(original_download_path or download_path)
                 photo_size = version.size
-                if file_size != photo_size and not (
-                    set_exif_datetime
-                    and (
-                        planned_download_sizes is None
-                        or (original_download_path or download_path) not in planned_download_sizes
+                if (
+                    file_size != photo_size
+                    and not (
+                        set_exif_datetime
+                        and (
+                            planned_download_sizes is None
+                            or (original_download_path or download_path)
+                            not in planned_download_sizes
+                        )
+                        and exif_datetime.has_own_exif_date(
+                            logger,
+                            original_download_path or download_path,
+                            created_date.strftime("%Y:%m:%d %H:%M:%S"),
+                            file_size,
+                            photo_size,
+                        )
                     )
-                    and exif_datetime.has_own_exif_date(
+                    # spmp fork: nor a rating --favorite-to-rating wrote
+                    and not favorite_rating.has_own_exif_rating(
                         logger,
                         original_download_path or download_path,
-                        created_date.strftime("%Y:%m:%d %H:%M:%S"),
+                        rating,
                         file_size,
                         photo_size,
                     )
@@ -1153,6 +1181,20 @@ def download_builder(
             if file_exists:
                 found_existing = True
                 logger.debug("%s already exists", truncate_middle(download_path, 96))
+                if (
+                    rating is not None
+                    and process_existing_favorites
+                    and not dry_run
+                    and not inspect_only
+                ):
+                    # spmp fork: rate favourites already on disk, keeping their file times
+                    favorite_rating.write_exif_rating(
+                        logger,
+                        original_download_path or download_path,
+                        rating,
+                        metadata_overwrite,
+                        keep_times=True,
+                    )
                 plugin_hook("on_download_exists", download_path, photo_filename, requested_size)
 
         expected_paths.append(
@@ -1207,6 +1249,11 @@ def download_builder(
                             download_path,
                             created_date.strftime("%Y:%m:%d %H:%M:%S"),
                         )
+                    if not dry_run and rating is not None:
+                        # spmp fork: before set_utime, which the write would undo
+                        favorite_rating.write_exif_rating(
+                            logger, download_path, rating, metadata_overwrite, keep_times=False
+                        )
                     if not dry_run:
                         download.set_utime(download_path, created_date)
                     logger.info("Downloaded %s", truncated_path)
@@ -1233,7 +1280,8 @@ def download_builder(
                     update = sidecars.add(
                         download_path,
                         photo.id,
-                        photo._asset_record,
+                        # spmp fork: with the --favorite-to-rating rating
+                        favorite_rating.xmp_record(photo._asset_record, favorite_to_rating),
                         download_size,
                         keep_existing=keep_existing,
                     )
@@ -1249,7 +1297,10 @@ def download_builder(
                     )
                     continue
                 else:
-                    owner, content = photo.id, photo._asset_record
+                    owner, content = (
+                        photo.id,
+                        favorite_rating.xmp_record(photo._asset_record, favorite_to_rating),
+                    )  # spmp fork
                 write_sidecar = partial(
                     generate_xmp_file, logger, download_path, content, dry_run, download_size
                 )
@@ -2699,6 +2750,7 @@ def core_single_run(
                                         photo=item,
                                         inspect_only=True,
                                         video_sizes=user_config.video_sizes,  # spmp fork
+                                        favorite_to_rating=user_config.favorite_to_rating,
                                     ).expected_paths
 
                                 prune_snapshot.finish(

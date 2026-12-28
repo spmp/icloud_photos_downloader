@@ -1042,12 +1042,14 @@ code 2 without doing anything. The rejected combinations are listed with each op
 (favorite-to-rating-parameter)=
 `--favorite-to-rating`
 
-:   Rating (0-5) for favorited photos; given without a value it is 5. Plugins read it: the Immich plugin favourites the assets it uploads. (spmp fork; icloudpd itself does not write this rating into EXIF or the XMP sidecar yet, the XMP sidecar keeps its own Rating of 5 for favorites.)
+:   Rating (0-5) for favorited photos; given without a value it is 5. Downloaded JPEGs of favourites get it as EXIF `Rating` (and `RatingPercent`), and with [`--xmp-sidecar`](xmp-sidecar-parameter) the sidecar's `Rating` is this value instead of 5. Hidden and recently deleted photos stay rejected (-1) in the sidecar, and photos that are not favourites are left alone. Other formats (HEIC, PNG, videos) only get the rating in the XMP sidecar. 0 writes nothing. (spmp fork)
+
+    An existing EXIF rating is kept unless [`--metadata-overwrite`](metadata-overwrite-parameter) is given. Writing the rating changes a JPEG's size by up to a few KB; with the default [`--file-match-policy`](file-match-policy-parameter) a JPEG that carries this rating and is within 64 KB of the iCloud size counts as the same photo, so it is not downloaded again. The Immich plugin also reads this option.
 
 (process-existing-favorites-parameter)=
 `--process-existing-favorites`
 
-:   Also process files that already exist on disk, so a plugin can update their favorite status. Requires [`--favorite-to-rating`](favorite-to-rating-parameter). Use with [`--recent`](recent-parameter) or [`--until-found`](until-found-parameter) to limit the scope of files checked. (spmp fork)
+:   Also give favourites that are already on disk their EXIF rating (keeping the files' times), and let plugins update them. Requires [`--favorite-to-rating`](favorite-to-rating-parameter). Use with [`--recent`](recent-parameter) or [`--until-found`](until-found-parameter) to limit the scope of files checked. (spmp fork)
 
 (metadata-overwrite-parameter)=
 `--metadata-overwrite`

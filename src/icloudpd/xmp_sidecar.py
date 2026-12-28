@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Callable, NamedTuple, TypeVar
 from xml.etree import ElementTree
 
 from foundation import version_info
+from icloudpd import favorite_rating  # spmp fork
 from pyicloud_ipd.version_size import AssetVersionSize
 
 if TYPE_CHECKING:
@@ -474,11 +475,9 @@ def build_metadata(asset_record: dict[str, Any]) -> XMPMetadata:
     ):
         rating = -1  # -1 means rejected: https://www.iptc.org/std/photometadata/specification/IPTC-PhotoMetadata#image-rating
     # only mark photo as favorite if not hidden or deleted
-    elif (
-        "isFavorite" in asset_record["fields"]
-        and asset_record["fields"]["isFavorite"]["value"] == 1
-    ):
-        rating = 5
+    elif favorite_rating.is_favorite(asset_record):
+        # spmp fork: --favorite-to-rating chooses the rating (upstream: always 5)
+        rating = asset_record.get(favorite_rating.XMP_RATING_KEY, 5)
 
     return XMPMetadata(
         XMPToolkit="icloudpd " + version_info.version + "+" + version_info.commit_sha,
