@@ -105,6 +105,8 @@ Each plugin adds its own options; `icloudpd --plugin-help NAME` shows them, and 
 
 ### Built-in Plugins
 
+- **[Immich](plugins/immich/README.md)** - Integrates with [Immich](https://immich.app) photo management. Automatically registers downloaded photos, creates stacks for size variants, syncs favorites, and organizes photos into albums.
+
 - **[Demo](src/icloudpd/plugins/demo.py)** - Demonstrates the plugin system's capabilities. Use as a reference when building your own plugins:
   ```bash
   icloudpd --plugin demo --demo-verbose --recent 5
