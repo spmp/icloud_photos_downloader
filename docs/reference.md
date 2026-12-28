@@ -1049,6 +1049,21 @@ code 2 without doing anything. The rejected combinations are listed with each op
 
 :   Overwrite existing metadata values (rating, datetime) when processing files. By default, existing values are preserved. (spmp fork)
 
+(plugin-parameter)=
+`--plugin NAME`
+
+:   Enables a plugin; can be given more than once. Each plugin adds its own options, shown by [`--plugin-help`](plugin-help-parameter). See [Plugins](plugins.md). (spmp fork)
+
+(plugins-list-parameter)=
+`--plugins-list`
+
+:   Lists the plugins icloudpd can find and exits. (spmp fork)
+
+(plugin-help-parameter)=
+`--plugin-help NAME`
+
+:   Shows a plugin's description and options and exits. (spmp fork)
+
 (smtp-parameter)=
 `--smtp-username X`, `--smtp-password X`, `--smtp-host X`, `--smtp-port X`, `--smtp-no-tls`
     

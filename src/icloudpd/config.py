@@ -93,3 +93,4 @@ class GlobalConfig:
     webui_host: str = "0.0.0.0"
     webui_api: bool = False
     webui_url: str | None = None
+    plugins: Sequence[str] = ()  # spmp fork: --plugin NAME

@@ -59,6 +59,7 @@ from icloudpd.log_level import LogLevel
 from icloudpd.mfa_provider import MFAProvider
 from icloudpd.password_provider import PasswordProvider
 from icloudpd.paths import clean_windows_filename, local_download_path, remove_unicode_chars
+from icloudpd.plugins import runtime as plugin_runtime  # spmp fork
 from icloudpd.prune import PruneSnapshot, library_photo_ids
 from icloudpd.server import serve_app
 from icloudpd.status import Status, StatusExchange
@@ -91,7 +92,7 @@ from pyicloud_ipd.utils import (
     size_to_suffix,
     store_password_in_keyring,
 )
-from pyicloud_ipd.version_size import AssetVersionSize, LivePhotoVersionSize
+from pyicloud_ipd.version_size import AssetVersionSize, LivePhotoVersionSize, VersionSize
 
 freeze_support()  # fmt: skip # fixing tqdm on macos
 
@@ -353,6 +354,7 @@ def run_with_configs(global_config: GlobalConfig, user_configs: Sequence[UserCon
 
     # Create shared logger
     logger = create_logger(global_config)
+    plugin_runtime.configure(global_config, user_configs)  # spmp fork
 
     # Create shared status exchange for web server and progress tracking
     shared_status_exchange = StatusExchange()
@@ -1042,7 +1044,21 @@ def download_builder(
     found_existing = False
     found_missing = False
 
+    def plugin_hook(hook_name: str, path: str, name: str, size: VersionSize) -> None:
+        # spmp fork: plugins (e.g. Immich) follow each file; nothing is announced while inspecting
+        if not inspect_only:
+            plugin_runtime.call_hook(
+                logger,
+                hook_name,
+                download_path=path,
+                photo_filename=name,
+                requested_size=size,
+                photo=photo,
+                dry_run=dry_run,
+            )
+
     for download_size in primary_sizes:
+        requested_size = download_size  # spmp fork: what was asked for, before any fallback
         if download_size not in versions and download_size != AssetVersionSize.ORIGINAL:
             if force_size:
                 error_filename = filename_builder(photo)
@@ -1133,6 +1149,7 @@ def download_builder(
             if file_exists:
                 found_existing = True
                 logger.debug("%s already exists", truncate_middle(download_path, 96))
+                plugin_hook("on_download_exists", download_path, photo_filename, requested_size)
 
         expected_paths.append(
             original_download_path if file_exists and original_download_path else download_path
@@ -1189,6 +1206,9 @@ def download_builder(
                     if not dry_run:
                         download.set_utime(download_path, created_date)
                     logger.info("Downloaded %s", truncated_path)
+                    plugin_hook(
+                        "on_download_downloaded", download_path, photo_filename, requested_size
+                    )
                     if not dry_run:
                         created_paths.append(download_path)
                         activity_log.record_download(download_path)
@@ -1214,9 +1234,15 @@ def download_builder(
                         keep_existing=keep_existing,
                     )
                     if update is None:
+                        plugin_hook(
+                            "on_download_complete", download_path, photo_filename, requested_size
+                        )
                         continue
                     owner, content = update
                 elif keep_existing:
+                    plugin_hook(
+                        "on_download_complete", download_path, photo_filename, requested_size
+                    )
                     continue
                 else:
                     owner, content = photo.id, photo._asset_record
@@ -1244,6 +1270,8 @@ def download_builder(
                         created_paths.append(sidecar_path)
                     elif not dry_run and not written and sidecars is not None:
                         sidecars.preserve(download_path)
+
+        plugin_hook("on_download_complete", download_path, photo_filename, requested_size)
 
     # Also download the live photo if present
     if not skip_live_photos and not xmp_sidecar_only:
@@ -1317,6 +1345,9 @@ def download_builder(
                     if lp_file_exists:
                         found_existing = True
                         logger.debug("%s already exists", truncate_middle(lp_download_path, 96))
+                        plugin_hook(
+                            "on_download_exists_live", lp_download_path, lp_photo_filename, lp_size
+                        )
                 if not lp_file_exists and not inspect_only:
                     found_missing = True
                     counter.reset()
@@ -1339,16 +1370,29 @@ def download_builder(
                         if dry_run and planned_download_sizes is not None:
                             planned_download_sizes[lp_download_path] = version.size
                         logger.info("Downloaded %s", truncated_path)
+                        plugin_hook(
+                            "on_download_downloaded_live",
+                            lp_download_path,
+                            lp_photo_filename,
+                            lp_size,
+                        )
                         if not dry_run:
                             created_paths.append(lp_download_path)
                             activity_log.record_download(lp_download_path)
                 expected_paths.append(lp_download_path)
+            # spmp fork: as before the rebase, this names the last image file and its size
+            plugin_hook("on_download_complete_live", download_path, photo_filename, download_size)
         elif any(isinstance(size, LivePhotoVersionSize) for size in photo_versions_with_policy):
             # a live photo without the requested video size: the video is not kept locally
             present = False
 
     if found_existing and not found_missing:
         counter.increment()
+
+    if not inspect_only:  # spmp fork
+        plugin_runtime.call_hook(
+            logger, "on_download_all_sizes_complete", photo=photo, dry_run=dry_run
+        )
 
     return DownloadResult(
         downloaded=downloaded_any and present,
@@ -2758,4 +2802,5 @@ def core_single_run(
         # In single run mode, we don't handle watch intervals - that's done at higher level
         break
 
+    plugin_runtime.run_completed(logger, user_config.dry_run)  # spmp fork
     return 1 if listing_incomplete else 0

@@ -89,6 +89,37 @@ icloudpd --username my@email.address --auth-only
 > [!TIP]
 > This feature can also be used to check and verify that the session is still authenticated. 
 
+## Plugins
+
+icloudpd (spmp fork) includes a plugin system that allows you to extend functionality by hooking into the download process. Plugins can respond to events like file downloads, process photos after they're downloaded, and integrate with external services.
+
+### Using Plugins
+
+Enable a plugin with the `--plugin` flag:
+
+```bash
+icloudpd --directory /photos --username me@example.com --plugin demo
+```
+
+Each plugin adds its own options; `icloudpd --plugin-help NAME` shows them, and `icloudpd --plugins-list` lists the plugins found.
+
+### Built-in Plugins
+
+- **[Demo](src/icloudpd/plugins/demo.py)** - Demonstrates the plugin system's capabilities. Use as a reference when building your own plugins:
+  ```bash
+  icloudpd --plugin demo --demo-verbose --recent 5
+  ```
+
+### Building Your Own Plugins
+
+For developers interested in creating custom plugins, see the [Plugin Development Guide](docs/plugins.md) which covers:
+
+- Available hooks and when they're called
+- How to accumulate and process photo data
+- Best practices and common gotchas
+- Testing your plugin
+- Complete code examples
+
 ## Contributing
 
 Want to contribute to iCloud Photos Downloader? Awesome! Check out the [contributing guidelines](CONTRIBUTING.md) to get involved.

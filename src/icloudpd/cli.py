@@ -24,6 +24,7 @@ from icloudpd.config import GlobalConfig, UserConfig
 from icloudpd.log_level import LogLevel
 from icloudpd.mfa_provider import MFAProvider
 from icloudpd.password_provider import PasswordProvider
+from icloudpd.plugins.cli_support import add_plugin_options, enable_plugins, parse_plugin_args
 from icloudpd.prune import MEDIA_EXTENSIONS
 from icloudpd.string_helpers import parse_timestamp_or_timedelta, splitlines
 from pyicloud_ipd.file_match import FileMatchPolicy
@@ -521,6 +522,7 @@ def add_global_options(parser: argparse.ArgumentParser) -> argparse.ArgumentPars
         help="Address where you open the WebUI, for example http://nas.local:8080. It is added as a link to the notification email. Default: no link",
         default=None,
     )
+    add_plugin_options(cloned)  # spmp fork
     return cloned
 
 
@@ -680,6 +682,7 @@ def parse(args: Sequence[str]) -> Tuple[GlobalConfig, Sequence[UserConfig]]:
         argparse.ArgumentParser(exit_on_error=False, add_help=False, allow_abbrev=False)
     )
     global_ns, non_global_args = global_parser.parse_known_args(args)
+    non_global_args = parse_plugin_args(args, global_ns, non_global_args)  # spmp fork
 
     # Now split the remaining non-global args by username boundaries
     splitted_args = foundation.split_with_alternatives(
@@ -727,6 +730,7 @@ def parse(args: Sequence[str]) -> Tuple[GlobalConfig, Sequence[UserConfig]]:
             mfa_auto_push=not global_ns.mfa_no_auto_push,
             webui_host=global_ns.webui_host,
             webui_url=global_ns.webui_url,
+            plugins=tuple(global_ns.plugins or ()),
         ),
         user_nses,
     )
@@ -1077,6 +1081,9 @@ def cli() -> int:
             print(
                 "--watch-with-interval is not compatible with --list-albums, --list-libraries, --only-print-filenames, and --auth-only"
             )
+            return 2
+        elif (plugin_error := enable_plugins(global_ns.plugins)) is not None:  # spmp fork
+            print(plugin_error)
             return 2
         else:
             return run_with_configs(global_ns, user_nses)

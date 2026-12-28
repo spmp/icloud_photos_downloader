@@ -19,5 +19,6 @@ raw
 metadata
 webui
 nas
+plugins
 reference
 ```
