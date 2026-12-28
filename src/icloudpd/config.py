@@ -68,6 +68,8 @@ class _DefaultConfig:
     favorite_to_rating: int | None = None
     process_existing_favorites: bool = False
     metadata_overwrite: bool = False
+    # spmp fork: stop the listing at the first asset skipped by --skip-created-before
+    until_skip_created_before: bool = False
 
 
 @dataclass(kw_only=True)

@@ -2298,6 +2298,22 @@ def core_single_run(
                                 should_delete = False
 
                                 passer_result = passer(item)
+                                if (
+                                    not passer_result
+                                    and user_config.until_skip_created_before
+                                    and user_config.skip_created_before is not None
+                                    and item.created
+                                    < offset_to_datetime(user_config.skip_created_before)
+                                ):
+                                    # spmp fork: iCloud lists newest first, so every later
+                                    # asset is older still
+                                    logger.info(
+                                        "Stopping. '%s' created %s is before %s",
+                                        item.filename,
+                                        item.created,
+                                        offset_to_datetime(user_config.skip_created_before),
+                                    )
+                                    break
                                 download_result = (
                                     download_photo(consecutive_files_found, item)
                                     if passer_result
