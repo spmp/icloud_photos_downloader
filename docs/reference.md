@@ -530,6 +530,11 @@ code 2 without doing anything. The rejected combinations are listed with each op
     [`--size` parameter](size-parameter)
     ```
 
+(size-video-parameter)=
+`--size-video X`
+
+:   Size of regular videos, apart from photos: `original`, `medium` or `thumb`; can be given more than once. Without it, [`--size`](size-parameter) applies to photos and videos alike; with it, `--size` applies to photos only. Live photo videos follow [`--live-photo-size`](live-photo-size-parameter). (spmp fork)
+
 (live-photo-size-parameter)=
 `--live-photo-size X`
     

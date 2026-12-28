@@ -591,6 +591,7 @@ def _process_all_users_once(
                     screenshot_directory=user_config.screenshot_directory,
                     video_directory=user_config.video_directory,
                     auto_delete_requested=user_config.auto_delete,
+                    video_sizes=user_config.video_sizes,  # spmp fork
                 )
                 if user_config.directory is not None
                 else (lambda _s, _c, _p, **_options: NOT_DOWNLOADED)
@@ -958,8 +959,11 @@ def download_builder(
     auto_delete_requested: bool = False,
     sidecars: SidecarTracker | None = None,
     planned_download_sizes: dict[str, int] | None = None,
+    video_sizes: Sequence[AssetVersionSize] | None = None,
 ) -> DownloadResult:
     """Download files, or inspect their selected paths without writing or fetching media."""
+    if video_sizes is not None and photo.item_type == AssetItemType.MOVIE:
+        primary_sizes = video_sizes  # spmp fork: --size-video
 
     def exists_in_run(path: str) -> bool:
         return os.path.isfile(path) or (
@@ -2694,6 +2698,7 @@ def core_single_run(
                                         counter=Counter(),
                                         photo=item,
                                         inspect_only=True,
+                                        video_sizes=user_config.video_sizes,  # spmp fork
                                     ).expected_paths
 
                                 prune_snapshot.finish(

@@ -17,6 +17,8 @@ Each asset in iCloud may have multiple sizes available for downloading:
 
 Videos only have `original`, `medium` and `thumb`.
 
+Regular video sizes can be chosen apart from photos with the repeatable `--size-video` parameter (`original`, `medium` or `thumb`). Without it, `--size` applies to photos and regular videos alike; with it, `--size` applies to photos and `--size-video` to regular videos. Live Photo videos remain controlled by `--live-photo-size`. (spmp fork)
+
 ```{note}
 The file format of each size is decided by Apple: `icloudpd` saves the file type iCloud reports for it. Apple can change these formats at any time (e.g. `medium` could become HEIC).
 ```

@@ -70,6 +70,8 @@ class _DefaultConfig:
     metadata_overwrite: bool = False
     # spmp fork: stop the listing at the first asset skipped by --skip-created-before
     until_skip_created_before: bool = False
+    # spmp fork: --size-video; None means videos follow --size
+    video_sizes: Sequence[AssetVersionSize] | None = None
 
 
 @dataclass(kw_only=True)

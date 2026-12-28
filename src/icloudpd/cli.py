@@ -95,6 +95,16 @@ def add_options_for_user(parser: argparse.ArgumentParser) -> argparse.ArgumentPa
         dest="sizes",
         type=lower,
     )
+    cloned.add_argument(  # spmp fork
+        "--size-video",
+        help="Video size to download independently of images. Repeatable. If omitted, --size "
+        "controls both images and regular videos. Default: use --size",
+        choices=["original", "medium", "thumb"],
+        default=None,
+        action="append",
+        dest="video_sizes",
+        type=lower,
+    )
     cloned.add_argument(
         "--live-photo-size",
         help="Live Photo video size to download. adjusted is the medium video of an edited Live Photo and the original video of an unedited one. Default: %(default)s",
@@ -657,6 +667,11 @@ def map_to_config(user_ns: argparse.Namespace) -> UserConfig:
         skip_created_before=user_ns.skip_created_before,
         skip_created_after=user_ns.skip_created_after,
         until_skip_created_before=user_ns.until_skip_created_before,
+        video_sizes=(
+            list(map_(AssetVersionSize, foundation.unique_sequence(user_ns.video_sizes)))
+            if user_ns.video_sizes is not None
+            else None
+        ),
         skip_photos=user_ns.skip_photos,
         delete_list=user_ns.delete_list,
         delete_list_max=user_ns.delete_list_max,
