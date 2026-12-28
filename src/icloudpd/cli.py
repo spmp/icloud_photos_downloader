@@ -186,6 +186,25 @@ def add_options_for_user(parser: argparse.ArgumentParser) -> argparse.ArgumentPa
         action="store_true",
     )
     cloned.add_argument(
+        "--favorite-to-rating",
+        help="Set EXIF (and/or XMP sidecar if enabled) Rating for favorited photos (0-5). Default: %(const)s if no value specified",
+        nargs="?",
+        const=5,
+        default=None,
+        type=int,
+        choices=[0, 1, 2, 3, 4, 5],
+    )
+    cloned.add_argument(
+        "--process-existing-favorites",
+        help="Process existing files to add/update favorite ratings. Requires --favorite-to-rating. Use with --recent or --until-found for efficiency.",
+        action="store_true",
+    )
+    cloned.add_argument(
+        "--metadata-overwrite",
+        help="Overwrite existing metadata values (rating, datetime) when processing files. Default: preserve existing values",
+        action="store_true",
+    )
+    cloned.add_argument(
         "--force-size",
         help="Only download the requested size (`adjusted` and `alternative` will not be forced). Default: download original if size is not available",
         action="store_true",
@@ -601,6 +620,9 @@ def map_to_config(user_ns: argparse.Namespace) -> UserConfig:
         screenshot_directory=user_ns.screenshot_directory,
         video_directory=user_ns.video_directory,
         xmp_sidecar=user_ns.xmp_sidecar or user_ns.xmp_sidecar_only,
+        favorite_to_rating=user_ns.favorite_to_rating,
+        process_existing_favorites=user_ns.process_existing_favorites,
+        metadata_overwrite=user_ns.metadata_overwrite,
         force_size=user_ns.force_size,
         auto_delete=user_ns.auto_delete,
         prune_orphans=user_ns.prune_orphans,
@@ -847,6 +869,13 @@ def cli() -> int:
 
         elif (delete_list_message := delete_list_error(global_ns, user_nses)) is not None:
             print(delete_list_message)
+            return 2
+
+        elif any(
+            user_ns.process_existing_favorites and user_ns.favorite_to_rating is None
+            for user_ns in user_nses
+        ):
+            print("--process-existing-favorites requires --favorite-to-rating")
             return 2
 
         elif not global_ns.mfa_auto_push and global_ns.mfa_provider == MFAProvider.WEBUI:

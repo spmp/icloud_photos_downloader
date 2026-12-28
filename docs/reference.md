@@ -1034,6 +1034,21 @@ code 2 without doing anything. The rejected combinations are listed with each op
     ```{versionadded} 1.34.0
     ```
 
+(favorite-to-rating-parameter)=
+`--favorite-to-rating`
+
+:   Rating (0-5) for favorited photos; given without a value it is 5. Plugins read it: the Immich plugin favourites the assets it uploads. (spmp fork; icloudpd itself does not write this rating into EXIF or the XMP sidecar yet, the XMP sidecar keeps its own Rating of 5 for favorites.)
+
+(process-existing-favorites-parameter)=
+`--process-existing-favorites`
+
+:   Also process files that already exist on disk, so a plugin can update their favorite status. Requires [`--favorite-to-rating`](favorite-to-rating-parameter). Use with [`--recent`](recent-parameter) or [`--until-found`](until-found-parameter) to limit the scope of files checked. (spmp fork)
+
+(metadata-overwrite-parameter)=
+`--metadata-overwrite`
+
+:   Overwrite existing metadata values (rating, datetime) when processing files. By default, existing values are preserved. (spmp fork)
+
 (smtp-parameter)=
 `--smtp-username X`, `--smtp-password X`, `--smtp-host X`, `--smtp-port X`, `--smtp-no-tls`
     

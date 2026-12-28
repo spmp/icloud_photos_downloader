@@ -64,6 +64,10 @@ class _DefaultConfig:
     temp_suffix: str = ".part"
     xmp_sidecar_only: bool = False
     ignore_indexing_state: bool = False
+    # spmp fork: favourite ratings and metadata handling (read by the Immich plugin)
+    favorite_to_rating: int | None = None
+    process_existing_favorites: bool = False
+    metadata_overwrite: bool = False
 
 
 @dataclass(kw_only=True)
