@@ -146,3 +146,10 @@ ignore = [
     "UP035",
 ]
 
+# spmp fork: coverage includes the plugins
+[tool.coverage.run]
+source = ["src/icloudpd", "plugins"]
+omit = [
+    "*/tests/*",
+    "*/test_*.py",
+]
